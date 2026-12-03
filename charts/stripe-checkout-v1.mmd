@@ -1,0 +1,114 @@
+%% stripe-checkout-v1.mmd
+%% Duo Cruiser Pro storefront on Next.js and Vercel. Stripe Checkout takes payment; the webhook verifies events and only logs them.
+%% House palette from charts/README.md: dark fill, vivid stroke. Arrow color is the origin layer.
+%% linkStyle index N is edge N in the order below.
+
+flowchart TB
+  subgraph SHOP["1 · Shopper"]
+    BUYER["Shopper<br/>web browser"]
+  end
+
+  subgraph PAGES["2 · Next.js pages"]
+    LAYOUT["Root layout<br/>PostHog · Vercel Analytics"]
+    HERO["Landing hero<br/>page view event"]
+    PRODUCT["Product page<br/>Duo Cruiser Pro · discount code · Buy Now"]
+    SUCCESS["/success page<br/>reads session_id"]
+  end
+
+  subgraph API["3 · Next.js API routes"]
+    CHKAPI["POST /api/checkout<br/>price and discount set server-side"]
+    WHAPI["POST /api/webhooks/stripe<br/>signature verified with secret"]
+  end
+
+  subgraph STRIPE["4 · Stripe"]
+    SESS["Stripe Checkout<br/>hosted card page"]
+    EVT["Webhook event<br/>checkout.session.completed"]
+  end
+
+  subgraph CFG["5 · Config env vars"]
+    KEY["STRIPE_SECRET_KEY<br/>env var"]
+    WHSEC["STRIPE_WEBHOOK_SECRET<br/>env var"]
+    PHK["NEXT_PUBLIC_POSTHOG_KEY and HOST<br/>env vars"]
+  end
+
+  subgraph ANA["6 · Analytics and logs"]
+    PH["PostHog<br/>custom events · no PII"]
+    VA["Vercel Analytics<br/>and Speed Insights"]
+    LOGS["Server logs<br/>only logs, no fulfillment code"]
+  end
+
+  subgraph DEPLOY["7 · Build and deploy"]
+    V0["v0.app<br/>syncs commits to repo"]
+    GH["GitHub repo<br/>main branch"]
+    VERCEL["Vercel<br/>builds and hosts app"]
+  end
+
+  subgraph LEGEND["Legend · node and arrow colors"]
+    direction LR
+    C_ORANGE["Orange · shopper"]
+    C_TEAL["Teal · Next.js app"]
+    C_GREEN["Green · Stripe"]
+    C_AMBER["Amber · env var config"]
+    C_BLUE["Blue · analytics and logs"]
+    C_PURPLE["Purple · build and deploy"]
+  end
+
+  BUYER -->|visits| HERO
+  HERO -->|shop now| PRODUCT
+  PRODUCT -->|buy now POST| CHKAPI
+  CHKAPI -->|session url| SESS
+  BUYER -->|pays on Stripe| SESS
+  SESS -->|success redirect| SUCCESS
+  SESS -->|sends event| EVT
+  EVT -->|POST| WHAPI
+  WHAPI -->|logs event| LOGS
+  KEY -->|secret key| CHKAPI
+  WHSEC -->|verify| WHAPI
+  PHK -->|init client| PH
+  LAYOUT -->|loads| VA
+  HERO -->|page view| PH
+  PRODUCT -->|click and checkout| PH
+  SUCCESS -->|payment succeeded| PH
+  V0 -->|pushes commits| GH
+  GH -->|deploys| VERCEL
+  VERCEL -->|hosts| LAYOUT
+
+  style BUYER fill:#7c2d12,stroke:#fb923c,color:#ffedd5,stroke-width:2px
+  style LAYOUT fill:#134e4a,stroke:#2dd4bf,color:#ccfbf1,stroke-width:2px
+  style HERO fill:#134e4a,stroke:#2dd4bf,color:#ccfbf1,stroke-width:2px
+  style PRODUCT fill:#134e4a,stroke:#2dd4bf,color:#ccfbf1,stroke-width:2px
+  style SUCCESS fill:#134e4a,stroke:#2dd4bf,color:#ccfbf1,stroke-width:2px
+  style CHKAPI fill:#134e4a,stroke:#2dd4bf,color:#ccfbf1,stroke-width:2px
+  style WHAPI fill:#134e4a,stroke:#2dd4bf,color:#ccfbf1,stroke-width:2px
+  style SESS fill:#14532d,stroke:#4ade80,color:#dcfce7,stroke-width:2px
+  style EVT fill:#14532d,stroke:#4ade80,color:#dcfce7,stroke-width:2px
+  style KEY fill:#78350f,stroke:#fbbf24,color:#fef3c7,stroke-width:2px
+  style WHSEC fill:#78350f,stroke:#fbbf24,color:#fef3c7,stroke-width:2px
+  style PHK fill:#78350f,stroke:#fbbf24,color:#fef3c7,stroke-width:2px
+  style PH fill:#1e3a5f,stroke:#60a5fa,color:#e0f2fe,stroke-width:2px
+  style VA fill:#1e3a5f,stroke:#60a5fa,color:#e0f2fe,stroke-width:2px
+  style LOGS fill:#1e3a5f,stroke:#60a5fa,color:#e0f2fe,stroke-width:2px
+  style V0 fill:#3b0764,stroke:#c084fc,color:#f3e8ff,stroke-width:2px
+  style GH fill:#3b0764,stroke:#c084fc,color:#f3e8ff,stroke-width:2px
+  style VERCEL fill:#3b0764,stroke:#c084fc,color:#f3e8ff,stroke-width:2px
+  style C_ORANGE fill:#7c2d12,stroke:#fb923c,color:#ffedd5,stroke-width:2px
+  style C_TEAL fill:#134e4a,stroke:#2dd4bf,color:#ccfbf1,stroke-width:2px
+  style C_GREEN fill:#14532d,stroke:#4ade80,color:#dcfce7,stroke-width:2px
+  style C_AMBER fill:#78350f,stroke:#fbbf24,color:#fef3c7,stroke-width:2px
+  style C_BLUE fill:#1e3a5f,stroke:#60a5fa,color:#e0f2fe,stroke-width:2px
+  style C_PURPLE fill:#3b0764,stroke:#c084fc,color:#f3e8ff,stroke-width:2px
+
+  style SHOP fill:#431407,stroke:#fb923c,color:#ffedd5
+  style PAGES fill:#042f2e,stroke:#2dd4bf,color:#ccfbf1
+  style API fill:#042f2e,stroke:#2dd4bf,color:#ccfbf1
+  style STRIPE fill:#052e16,stroke:#4ade80,color:#dcfce7
+  style CFG fill:#451a03,stroke:#fbbf24,color:#fef3c7
+  style ANA fill:#0c1a2e,stroke:#60a5fa,color:#e0f2fe
+  style DEPLOY fill:#2e1065,stroke:#c084fc,color:#f3e8ff
+  style LEGEND fill:#1f2937,stroke:#6b7280,color:#e5e7eb
+
+  linkStyle 0,4 stroke:#fb923c,stroke-width:2px
+  linkStyle 1,2,3,8,12,13,14,15 stroke:#2dd4bf,stroke-width:2px
+  linkStyle 5,6,7 stroke:#4ade80,stroke-width:2px
+  linkStyle 9,10,11 stroke:#fbbf24,stroke-width:2px
+  linkStyle 16,17,18 stroke:#c084fc,stroke-width:2px
